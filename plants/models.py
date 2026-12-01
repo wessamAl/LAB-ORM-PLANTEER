@@ -1,6 +1,14 @@
 from django.db import models
 
 
+class Country(models.Model):
+    name = models.CharField(max_length=200)
+    flag = models.ImageField(upload_to='flags/')
+
+    def __str__(self):
+        return self.name
+
+
 class Plant(models.Model):
     class Category(models.TextChoices):
         TREE = 'Tree', 'Tree'
@@ -16,6 +24,7 @@ class Plant(models.Model):
     image = models.ImageField(upload_to='images/')
     category = models.CharField(max_length=20, choices=Category.choices)
     is_edible = models.BooleanField(default=False)
+    countries = models.ManyToManyField(Country, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -26,7 +35,11 @@ class Plant(models.Model):
 
 
 class Comment(models.Model):
-    plant = models.ForeignKey(Plant, on_delete=models.CASCADE, related_name='comments')
+    plant = models.ForeignKey(
+        Plant,
+        on_delete=models.CASCADE,
+        related_name='comments'
+    )
     full_name = models.CharField(max_length=150)
     content = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)

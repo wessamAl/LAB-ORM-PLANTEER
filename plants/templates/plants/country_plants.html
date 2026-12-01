@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}{{ country.name }}{% endblock %}
+{% block content %}
+
+<h1 class="page-title">
+
+    <img src="{{ country.flag.url }}"
+         alt="{{ country.name }}"
+         width="50">
+
+    Native Plants of {{ country.name }}
+
+</h1>
+
+<div class="grid">
+
+    {% for plant in plants %}
+
+        {% include 'plants/_card.html' %}
+
+    {% empty %}
+
+        <p class="muted">No plants found.</p>
+
+    {% endfor %}
+
+</div>
+
+<div class="actions">
+
+    <a class="btn btn-light" href="{% url 'plants:all_plants' %}">
+        Back to All Plants
+    </a>
+
+</div>
+
+{% endblock %}

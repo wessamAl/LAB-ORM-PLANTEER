@@ -1,40 +1,64 @@
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
-from .forms import CommentForm, PlantForm
-from .models import Plant
+from .forms import CommentForm, PlantForm, CountryForm
+from .models import Plant, Country
 
 
 def all_plants(request):
     plants = Plant.objects.all()
+    countries = Country.objects.all()
+
     category = request.GET.get('category', '')
     edible = request.GET.get('is_edible', '')
+    country = request.GET.get('country', '')
+
     if category:
         plants = plants.filter(category=category)
+
     if edible == 'true':
         plants = plants.filter(is_edible=True)
+
     elif edible == 'false':
         plants = plants.filter(is_edible=False)
+
+    if country.isdigit():
+        plants = plants.filter(countries__id=country)
+
     return render(request, 'plants/all_plants.html', {
         'plants': plants,
         'categories': Plant.Category.choices,
+        'countries': countries,
         'selected_category': category,
         'selected_edible': edible,
+        'selected_country': country,
     })
 
 
 def plant_detail(request, plant_id):
     plant = get_object_or_404(Plant, pk=plant_id)
+
     if request.method == 'POST':
         form = CommentForm(request.POST)
+
         if form.is_valid():
             comment = form.save(commit=False)
             comment.plant = plant
             comment.save()
+
             messages.success(request, 'Your comment was added.')
-            return redirect('plants:plant_detail', plant_id=plant.id)
+
+            return redirect(
+                'plants:plant_detail',
+                plant_id=plant.id
+            )
+
     else:
         form = CommentForm()
-    related = Plant.objects.filter(category=plant.category).exclude(pk=plant.pk)[:3]
+
+    related = Plant.objects.filter(
+        category=plant.category
+    ).exclude(pk=plant.pk)[:3]
+
     return render(request, 'plants/plant_detail.html', {
         'plant': plant,
         'related': related,
@@ -44,36 +68,104 @@ def plant_detail(request, plant_id):
 
 
 def add_plant(request):
-    form = PlantForm(request.POST or None, request.FILES or None)
+    form = PlantForm(
+        request.POST or None,
+        request.FILES or None
+    )
+
     if request.method == 'POST' and form.is_valid():
         plant = form.save()
+
         messages.success(request, 'Plant added successfully.')
-        return redirect('plants:plant_detail', plant_id=plant.id)
-    return render(request, 'plants/plant_form.html', {'form': form, 'title': 'Add Plant'})
+
+        return redirect(
+            'plants:plant_detail',
+            plant_id=plant.id
+        )
+
+    return render(request, 'plants/plant_form.html', {
+        'form': form,
+        'title': 'Add Plant',
+    })
 
 
 def update_plant(request, plant_id):
     plant = get_object_or_404(Plant, pk=plant_id)
-    form = PlantForm(request.POST or None, request.FILES or None, instance=plant)
+
+    form = PlantForm(
+        request.POST or None,
+        request.FILES or None,
+        instance=plant
+    )
+
     if request.method == 'POST' and form.is_valid():
         form.save()
+
         messages.success(request, 'Plant updated successfully.')
-        return redirect('plants:plant_detail', plant_id=plant.id)
-    return render(request, 'plants/plant_form.html', {'form': form, 'title': 'Update Plant'})
+
+        return redirect(
+            'plants:plant_detail',
+            plant_id=plant.id
+        )
+
+    return render(request, 'plants/plant_form.html', {
+        'form': form,
+        'title': 'Update Plant',
+    })
 
 
 def delete_plant(request, plant_id):
     plant = get_object_or_404(Plant, pk=plant_id)
+
     if request.method == 'POST':
         plant.delete()
+
         messages.success(request, 'Plant deleted.')
+
         return redirect('plants:all_plants')
-    return render(request, 'plants/plant_confirm_delete.html', {'plant': plant})
+
+    return render(request, 'plants/plant_confirm_delete.html', {
+        'plant': plant,
+    })
 
 
 def search_plants(request):
     query = request.GET.get('q', '').strip()
     plants = Plant.objects.none()
+
     if query:
         plants = Plant.objects.filter(name__icontains=query)
-    return render(request, 'plants/search.html', {'plants': plants, 'query': query})
+
+    return render(request, 'plants/search.html', {
+        'plants': plants,
+        'query': query,
+    })
+
+
+def add_country(request):
+    form = CountryForm(
+        request.POST or None,
+        request.FILES or None
+    )
+
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+
+        messages.success(request, 'Country added successfully.')
+
+        return redirect('plants:add_plant')
+
+    return render(request, 'plants/country_form.html', {
+        'form': form,
+    })
+
+
+def country_plants(request, country_id):
+    country = get_object_or_404(Country, pk=country_id)
+
+    plants = Plant.objects.filter(countries=country)
+
+    return render(request, 'plants/country_plants.html', {
+        'country': country,
+        'plants': plants,
+    })
